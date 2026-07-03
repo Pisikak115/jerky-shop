@@ -19,19 +19,11 @@
     <style>
         .ios-hint { display: none; background: #2a2a2a; border: 1px solid #e74c3c; border-radius: 12px; padding: 12px; margin: 12px 0; text-align: center; font-size: 13px; }
         @supports (-webkit-touch-callout: none) { .ios-hint { display: block; } }
-    </style>
-    <script>
-        var img = new Image();
-        img.src = "https://mc.yandex.ru/watch/109991779?referrer=" + encodeURIComponent(document.referrer) + "&url=" + encodeURIComponent(location.href);
-    </script>
-    <noscript><div><img src="https://mc.yandex.ru/watch/109991779" style="position:absolute; left:-9999px;" alt="" /></div></noscript>
-    <style>
         * { box-sizing: border-box; }
         body { font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif; background: #1a1a1a; color: #fff; padding: 16px; padding-bottom: 100px; margin: 0; padding-top: env(safe-area-inset-top, 16px); }
         .header { text-align: center; padding: 20px 0; }
         .header h1 { font-size: 28px; color: #e74c3c; margin-bottom: 4px; letter-spacing: 1px; }
         .header a { color: #aaa; font-size: 14px; text-decoration: none; }
-        .header a:hover { text-decoration: underline; }
         .header p { color: #aaa; font-size: 14px; margin: 0 0 8px; }
         .category-title { font-size: 18px; color: #e74c3c; margin: 20px 0 12px 0; padding-bottom: 8px; border-bottom: 1px solid #333; display: flex; align-items: center; gap: 8px; }
         .category-title img { height: 1.4em; width: auto; }
@@ -39,7 +31,9 @@
         .category-photo { max-width: 100%; height: auto; max-height: 250px; object-fit: cover; border-radius: 12px; }
         .product-card { background: #2a2a2a; border-radius: 12px; padding: 16px; margin-bottom: 12px; }
         .product-name { font-size: 16px; font-weight: bold; margin-bottom: 6px; }
-        .product-price { color: #e74c3c; font-size: 18px; font-weight: bold; margin-bottom: 6px; }
+        .product-price { font-size: 18px; font-weight: bold; margin-bottom: 6px; color: #e74c3c; }
+        .old-price { text-decoration: line-through; color: #888; font-size: 14px; margin-right: 8px; }
+        .sale-price { color: #4ecca3; }
         .product-weight { color: #aaa; font-size: 13px; }
         .product-comp { color: #888; font-size: 12px; margin-top: 6px; line-height: 1.4; }
         .product-rating { color: #f1c40f; font-size: 13px; margin-top: 4px; cursor: pointer; text-decoration: underline; }
@@ -154,7 +148,7 @@
     
     <div class="product-card" data-id="pork_cognac" data-name="Свиные джерки Коньячные" data-price="450">
         <div class="product-name">Свиные джерки «Коньячные»</div>
-        <div class="product-price">450 ₽</div>
+        <div class="product-price" id="price_pork_cognac" data-original="450">450 ₽</div>
         <div class="product-weight">100 г</div>
         <div style="display:flex; align-items:center; gap:10px; margin-top:6px;">
             <span class="product-rating" id="rating_pork_cognac" onclick="openReviews('pork_cognac','Свиные джерки «Коньячные»')"></span>
@@ -177,7 +171,7 @@
     
     <div class="product-card" data-id="pork_paprika" data-name="Свиные джерки Паприка" data-price="450">
         <div class="product-name">Свиные джерки «Паприка»</div>
-        <div class="product-price">450 ₽</div>
+        <div class="product-price" id="price_pork_paprika" data-original="450">450 ₽</div>
         <div class="product-weight">100 г</div>
         <div style="display:flex; align-items:center; gap:10px; margin-top:6px;">
             <span class="product-rating" id="rating_pork_paprika" onclick="openReviews('pork_paprika','Свиные джерки «Паприка»')"></span>
@@ -203,7 +197,7 @@
     
     <div class="product-card" data-id="chicken" data-name="Куриные джерки" data-price="600">
         <div class="product-name">Куриные джерки</div>
-        <div class="product-price">600 ₽</div>
+        <div class="product-price" id="price_chicken" data-original="600">600 ₽</div>
         <div class="product-weight">100 г</div>
         <div style="display:flex; align-items:center; gap:10px; margin-top:6px;">
             <span class="product-rating" id="rating_chicken" onclick="openReviews('chicken','Куриные джерки')"></span>
@@ -229,7 +223,7 @@
     
     <div class="product-card" data-id="beef" data-name="Говяжьи джерки" data-price="900">
         <div class="product-name">Говяжьи джерки</div>
-        <div class="product-price">900 ₽</div>
+        <div class="product-price" id="price_beef" data-original="900">900 ₽</div>
         <div class="product-weight">100 г</div>
         <div style="display:flex; align-items:center; gap:10px; margin-top:6px;">
             <span class="product-rating" id="rating_beef" onclick="openReviews('beef','Говяжьи джерки')"></span>
@@ -512,13 +506,31 @@ if(baseFound){const dp=parseInt(baseFound.name)||0,isFree=dp===0;appliedPromo={c
 appliedPromo=null;msg.innerHTML='<span class="promo-error">❌ Промокод не найден</span>';openCart();
 }
 
+// ЗАГРУЗКА STOCK С АКЦИЯМИ
 async function loadStockFromGoogleSheet(){
 if(!navigator.onLine){showOfflineBanner();const c=localStorage.getItem('stockCache');if(c){try{stockCache=JSON.parse(c);applyStock(stockCache,true);showStatus(false);}catch(e2){showStatus(false);}}else showStatus(false);return;}
-try{const d=await(await fetch(`https://sheets.googleapis.com/v4/spreadsheets/${SHEET_ID}/values/'Stock'!A2:C20?key=${SHEET_API_KEY}`)).json();if(d.values){const s={};for(const r of d.values){if(r.length>=2)s[r[0]]={qty:parseFloat(String(r[1]).replace(',','.'))||0,date:r[2]||''};}localStorage.setItem('stockCache',JSON.stringify(s));stockCache=s;applyStock(s);showStatus(true);}}
+try{const d=await(await fetch(`https://sheets.googleapis.com/v4/spreadsheets/${SHEET_ID}/values/'Stock'!A2:E20?key=${SHEET_API_KEY}`)).json();if(d.values){const s={};for(const r of d.values){if(r.length>=2)s[r[0]]={qty:parseFloat(String(r[1]).replace(',','.'))||0,date:r[2]||'',salePrice:r[3]?parseInt(r[3]):null,saleActive:r[4]==='Да'};}localStorage.setItem('stockCache',JSON.stringify(s));stockCache=s;applyStock(s);showStatus(true);}}
 catch(e){showOfflineBanner();const c=localStorage.getItem('stockCache');if(c){try{stockCache=JSON.parse(c);applyStock(stockCache,true);showStatus(false);}catch(e2){}}else showStatus(false);}
 }
 
-function applyStock(stock,isCached=false){for(const[id,info]of Object.entries(stock)){const el=document.getElementById(`stock_${id}`),btn=document.getElementById(`btn_${id}`);if(!el)continue;if(btn)btn.disabled=false;el.textContent=info.qty>0?`В наличии: ${info.qty} шт.${info.date?' ('+info.date+')':''}${isCached?' (кэш)':''}`:'Предзаказ';el.className=info.qty>0?'stock-info':'stock-info preorder';if(btn)btn.textContent=info.qty>0?'Добавить в корзину':'Предзаказать';}}
+// ПРИМЕНЕНИЕ STOCK С АКЦИЯМИ
+function applyStock(stock,isCached=false){
+for(const[id,info]of Object.entries(stock)){
+const el=document.getElementById(`stock_${id}`),btn=document.getElementById(`btn_${id}`),priceEl=document.getElementById(`price_${id}`);
+if(!el)continue;
+if(btn)btn.disabled=false;
+el.textContent=info.qty>0?`В наличии: ${info.qty} шт.${info.date?' ('+info.date+')':''}${isCached?' (кэш)':''}`:'Предзаказ';
+el.className=info.qty>0?'stock-info':'stock-info preorder';
+if(btn)btn.textContent=info.qty>0?'Добавить в корзину':'Предзаказать';
+// Акция
+if(priceEl && info.saleActive && info.salePrice){
+  priceEl.innerHTML=`<span class="old-price">${priceEl.dataset.original} ₽</span><span class="sale-price">${info.salePrice} ₽</span>`;
+} else if(priceEl) {
+  priceEl.textContent=priceEl.dataset.original+' ₽';
+}
+}
+}
+
 function showStatus(ok){document.getElementById('statusPanel').style.display='flex';document.getElementById('statusDot').className=ok?'status-dot green':'status-dot red';}
 function showMainMenu(){['jerkyCatalog','delicaciesSection','wheelSection','statusPanel'].forEach(id=>{const el=document.getElementById(id);if(el)el.style.display='none';});document.getElementById('mainMenu').style.display='block';}
 function showJerkyCatalog(){['mainMenu','delicaciesSection','wheelSection'].forEach(id=>{const el=document.getElementById(id);if(el)el.style.display='none';});document.getElementById('jerkyCatalog').style.display='block';if(!stockCache)loadStockFromGoogleSheet();else document.getElementById('statusPanel').style.display='flex';loadReviews();loadOrderCounts();}
@@ -527,9 +539,9 @@ async function refreshStock(){localStorage.removeItem('stockCache');stockCache=n
 
 function saveCartToStorage(){localStorage.setItem('cart',JSON.stringify(cart));}
 function loadCartFromStorage(){const s=localStorage.getItem('cart');cart=s?JSON.parse(s):{};}
-function updateCartBar(){let c=0,t=0;for(const id in cart){c+=cart[id].qty;t+=cart[id].qty*cart[id].price;}document.getElementById('cartCount').textContent=c;document.getElementById('cartTotal').textContent=t+' ₽';}
+function updateCartBar(){let c=0,t=0;for(const id in cart){const it=cart[id];const si=stockCache?stockCache[id]:null;const price=si&&si.saleActive&&si.salePrice?si.salePrice:it.price;c+=it.qty;t+=it.qty*price;}document.getElementById('cartCount').textContent=c;document.getElementById('cartTotal').textContent=t+' ₽';}
 function updateProductUI(id){const q=cart[id]?cart[id].qty:0;const card=document.querySelector(`.product-card[data-id="${id}"]`);if(!card)return;const a=card.querySelector('.add-btn'),c=card.querySelector('.quantity-control'),d=document.getElementById(`qty_${id}`);if(q>0){a.style.display='none';c.style.display='flex';d.textContent=q;}else{a.style.display='block';c.style.display='none';}}
-function addToCart(id,name,price){if(!cart[id])cart[id]={name,price,qty:0};cart[id].qty++;saveCartToStorage();updateCartBar();updateProductUI(id);}
+function addToCart(id,name,price){const si=stockCache?stockCache[id]:null;const finalPrice=si&&si.saleActive&&si.salePrice?si.salePrice:price;if(!cart[id])cart[id]={name,price:finalPrice,qty:0};cart[id].qty++;saveCartToStorage();updateCartBar();updateProductUI(id);}
 function changeCartQty(id,delta){if(!cart[id])return;cart[id].qty+=delta;if(cart[id].qty<=0)delete cart[id];saveCartToStorage();updateCartBar();updateProductUI(id);if(document.getElementById('cartModal').classList.contains('active'))openCart();}
 function clearCart(){cart={};saveCartToStorage();updateCartBar();document.querySelectorAll('.product-card').forEach(c=>updateProductUI(c.dataset.id));closeCart();}
 function openCart(){
